@@ -18,7 +18,6 @@ type Refs = { pr?: PrRef; prStrong?: boolean; app?: string; model?: string };
 const TICK_MS = 30_000; // la cadencia de repinte de las píldoras de Paseo (la cuenta atrás); las lecturas, a 15 s
 const TONE = { pending: "warning", failure: "danger", success: "success", none: "neutral" } as const;
 
-let focus: string | null = null;
 let focusTerms: string[] = [];
 const refs = new Map<string, Refs>();
 const modelByWs = new Map<string, string>(); // agent.launch.before llega sin terminalId: el modelo se copia al terminal en su primera tool call
@@ -69,7 +68,6 @@ function refsForFocus(): Refs | undefined {
     if (s.app) out.app = s.app;
     if (s.model) out.model = s.model;
   };
-  apply(focus ? refs.get(focus) : undefined);
   for (const t of focusTerms) apply(refs.get(`t:${t}`));
   return out.pr || out.app || out.model ? out : undefined;
 }
@@ -79,7 +77,6 @@ async function render(): Promise<void> {
     // un terminal nuevo no llega por workspace.changed: se refresca la lista en cada repinte
     const ctx = (await orca.host.call("workspace.readContext")) as { workspaceId?: string; terminals?: { id: string }[] } | null;
     if (ctx) {
-      focus = ctx.workspaceId ?? focus;
       focusTerms = (ctx.terminals ?? []).map((t) => t.id);
     }
   }
@@ -130,12 +127,10 @@ export default async function activate(api: Orca): Promise<void> {
   orca = api;
   orca.log("estado: worker activado");
   const ctx = (await orca.host.call("workspace.readContext")) as { workspaceId?: string; terminals?: { id: string }[] } | null;
-  focus = ctx?.workspaceId ?? null;
   focusTerms = (ctx?.terminals ?? []).map((t) => t.id);
-  orca.log(`estado: foco inicial ${focus} terms=${focusTerms.length}`);
+  orca.log(`estado: foco inicial terms=${focusTerms.length}`);
 
   orca.events.on("workspace.changed", (p: { context?: { workspaceId?: string; terminals?: { id: string }[] } | null }) => {
-    focus = p?.context?.workspaceId ?? null;
     focusTerms = (p?.context?.terminals ?? []).map((t) => t.id);
     schedule();
   });
@@ -158,20 +153,21 @@ export default async function activate(api: Orca): Promise<void> {
         r.app = app;
         changed = true;
       }
-      if (changed) {
-        refs.set(ws, r);
-        if (e.terminalId) {
-          const t = refs.get(`t:${e.terminalId}`) ?? {};
-          if (r.pr) {
-            t.pr = r.pr;
-            t.prStrong = r.prStrong;
-          }
-          if (r.app) t.app = r.app;
-          const m = modelByWs.get(ws);
-          if (m && !t.model) t.model = m;
-          refs.set(`t:${e.terminalId}`, t);
+      if (changed) refs.set(ws, r);
+      if (e.terminalId) {
+        // el modelo se copia en toda tool call, no solo cuando cambia la refs del workspace: un agente sin PR ni app también lo luce
+        const t = refs.get(`t:${e.terminalId}`) ?? {};
+        if (r.pr) {
+          t.pr = r.pr;
+          t.prStrong = r.prStrong;
         }
-        if (e.terminalId && focusTerms.includes(e.terminalId)) schedule();
+        if (r.app) t.app = r.app;
+        const m = modelByWs.get(ws);
+        if (m && !t.model) t.model = m;
+        if (t.pr || t.app || t.model) {
+          refs.set(`t:${e.terminalId}`, t);
+          if (focusTerms.includes(e.terminalId)) schedule();
+        }
       }
     }
     return next(e);
@@ -180,15 +176,7 @@ export default async function activate(api: Orca): Promise<void> {
   orca.hooks.on("agent.launch.before", (e: { workspaceId?: string | null; command?: string }, next) => {
     orca?.log(`estado: hook launch ws=${e?.workspaceId} cmd=${String(e?.command ?? "").slice(0, 80)}`);
     const m = modelFromCommand(String(e?.command ?? ""));
-    if (m && e?.workspaceId) {
-      modelByWs.set(e.workspaceId, m);
-      const r = refs.get(e.workspaceId) ?? {};
-      if (r.model !== m) {
-        r.model = m;
-        refs.set(e.workspaceId, r);
-        if (e.workspaceId === focus) schedule();
-      }
-    }
+    if (m && e?.workspaceId) modelByWs.set(e.workspaceId, m);
     return next(e);
   });
 
