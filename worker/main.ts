@@ -19,7 +19,9 @@ const TICK_MS = 30_000; // la cadencia de repinte de las píldoras de Paseo (la 
 const TONE = { pending: "warning", failure: "danger", success: "success", none: "neutral" } as const;
 
 let focus: string | null = null;
+let focusTerms: string[] = [];
 const refs = new Map<string, Refs>();
+const modelByWs = new Map<string, string>(); // agent.launch.before llega sin terminalId: el modelo se copia al terminal en su primera tool call
 const rendered = new Map<string, string>();
 let orca: Orca | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -31,6 +33,7 @@ async function set(id: string, fields: Record<string, unknown>): Promise<void> {
   const sig = JSON.stringify(fields);
   if (rendered.get(id) === sig) return;
   rendered.set(id, sig);
+  orca.log(`estado: update ${id} ${sig.slice(0, 120)}`);
   try {
     await orca.host.call("statusBar.update", { id, ...fields });
   } catch (e) {
@@ -54,8 +57,33 @@ function schedule(): void {
   });
 }
 
+function refsForFocus(): Refs | undefined {
+  // El workspaceId del hook (id::ruta) y el del contexto enfocado (identity:wt2:…) son espacios distintos: se unen por terminal.
+  const out: Refs = {};
+  const apply = (s: Refs | undefined) => {
+    if (!s) return;
+    if (s.pr && (!out.pr || s.prStrong || !out.prStrong)) {
+      out.pr = s.pr;
+      out.prStrong = s.prStrong;
+    }
+    if (s.app) out.app = s.app;
+    if (s.model) out.model = s.model;
+  };
+  apply(focus ? refs.get(focus) : undefined);
+  for (const t of focusTerms) apply(refs.get(`t:${t}`));
+  return out.pr || out.app || out.model ? out : undefined;
+}
+
 async function render(): Promise<void> {
-  const r = focus ? refs.get(focus) : undefined;
+  if (orca) {
+    // un terminal nuevo no llega por workspace.changed: se refresca la lista en cada repinte
+    const ctx = (await orca.host.call("workspace.readContext")) as { workspaceId?: string; terminals?: { id: string }[] } | null;
+    if (ctx) {
+      focus = ctx.workspaceId ?? focus;
+      focusTerms = (ctx.terminals ?? []).map((t) => t.id);
+    }
+  }
+  const r = refsForFocus();
 
   if (r?.app) {
     const d = await readApp(r.app);
@@ -93,17 +121,27 @@ async function render(): Promise<void> {
   }
 }
 
+/** El modelo de un comando de arranque, con o sin comillas: `claude '--model' 'alibaba/…'`. */
+export function modelFromCommand(command: string): string | null {
+  return /--model['"= ]+['"]?([^\s"']+)/.exec(command)?.[1] ?? null;
+}
+
 export default async function activate(api: Orca): Promise<void> {
   orca = api;
-  const ctx = (await orca.host.call("workspace.readContext")) as { workspaceId?: string } | null;
+  orca.log("estado: worker activado");
+  const ctx = (await orca.host.call("workspace.readContext")) as { workspaceId?: string; terminals?: { id: string }[] } | null;
   focus = ctx?.workspaceId ?? null;
+  focusTerms = (ctx?.terminals ?? []).map((t) => t.id);
+  orca.log(`estado: foco inicial ${focus} terms=${focusTerms.length}`);
 
-  orca.events.on("workspace.changed", (p: { context?: { workspaceId?: string } | null }) => {
+  orca.events.on("workspace.changed", (p: { context?: { workspaceId?: string; terminals?: { id: string }[] } | null }) => {
     focus = p?.context?.workspaceId ?? null;
+    focusTerms = (p?.context?.terminals ?? []).map((t) => t.id);
     schedule();
   });
 
-  orca.hooks.on("agent.tool.before", (e: { workspaceId?: string | null; input?: { command?: string; cmd?: string } }, next) => {
+  orca.hooks.on("agent.tool.before", (e: { workspaceId?: string | null; terminalId?: string; input?: { command?: string; cmd?: string } }, next) => {
+    orca?.log(`estado: hook tool ws=${e?.workspaceId} term=${e?.terminalId} cmd=${String(e?.input?.command ?? e?.input?.cmd ?? "").slice(0, 60)}`);
     const ws = e?.workspaceId;
     const command = e?.input?.command ?? e?.input?.cmd;
     if (ws && command) {
@@ -122,18 +160,31 @@ export default async function activate(api: Orca): Promise<void> {
       }
       if (changed) {
         refs.set(ws, r);
-        if (ws === focus) schedule();
+        if (e.terminalId) {
+          const t = refs.get(`t:${e.terminalId}`) ?? {};
+          if (r.pr) {
+            t.pr = r.pr;
+            t.prStrong = r.prStrong;
+          }
+          if (r.app) t.app = r.app;
+          const m = modelByWs.get(ws);
+          if (m && !t.model) t.model = m;
+          refs.set(`t:${e.terminalId}`, t);
+        }
+        if (e.terminalId && focusTerms.includes(e.terminalId)) schedule();
       }
     }
     return next(e);
   });
 
   orca.hooks.on("agent.launch.before", (e: { workspaceId?: string | null; command?: string }, next) => {
-    const m = /(?:^|\s)--model[= ]([^\s"]+)/.exec(String(e?.command ?? ""));
+    orca?.log(`estado: hook launch ws=${e?.workspaceId} cmd=${String(e?.command ?? "").slice(0, 80)}`);
+    const m = modelFromCommand(String(e?.command ?? ""));
     if (m && e?.workspaceId) {
+      modelByWs.set(e.workspaceId, m);
       const r = refs.get(e.workspaceId) ?? {};
-      if (r.model !== m[1]) {
-        r.model = m[1];
+      if (r.model !== m) {
+        r.model = m;
         refs.set(e.workspaceId, r);
         if (e.workspaceId === focus) schedule();
       }

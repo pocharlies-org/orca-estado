@@ -5,6 +5,7 @@ import test from "node:test";
 
 import { deployState, lastMention, pillLabel } from "../worker/argocd.ts";
 import { lastPrRef, overall } from "../worker/ci.ts";
+import { modelFromCommand } from "../worker/main.ts";
 import { isAlibaba, nightPct, nightWindow, pildoraLabel } from "../worker/ventana.ts";
 
 test("captura la PR fuerte de un gh pr checks", () => {
@@ -41,6 +42,12 @@ test("overall: un fallo manda, sin checks none", () => {
   assert.equal(overall([{ state: "failure" }, { state: "pending" }]), "failure");
   assert.equal(overall([{ state: "success" }, { state: "pending" }]), "pending");
   assert.equal(overall([]), "none");
+});
+
+test("el modelo del comando de arranque, con o sin comillas", () => {
+  assert.equal(modelFromCommand("claude '--dangerously-skip-permissions' '--model' 'alibaba-q38-flash' -- hola"), "alibaba-q38-flash");
+  assert.equal(modelFromCommand("claude --model alibaba/qwen3-max"), "alibaba/qwen3-max");
+  assert.equal(modelFromCommand("claude"), null);
 });
 
 test("la ventana nocturna lee UTC+8", () => {
