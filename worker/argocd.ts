@@ -33,7 +33,7 @@ const APP_PATTERNS: RegExp[] = [
 ];
 
 /** Every app the text names, with its position. */
-export function mentions(text: string): Array<{ at: number; app: string }> {
+function mentions(text: string): Array<{ at: number; app: string }> {
   const out: Array<{ at: number; app: string }> = [];
   for (const re of APP_PATTERNS) for (const m of text.matchAll(re)) out.push({ at: m.index!, app: m[1] });
   return out;
@@ -63,7 +63,7 @@ export function tone(d: DeployStatus | null): Tone {
   return s === "none" ? null : s;
 }
 
-export const GLYPH: Record<DeployState, string> = { success: "✓", failure: "✗", pending: "◐", none: "·" };
+const GLYPH: Record<DeployState, string> = { success: "✓", failure: "✗", pending: "◐", none: "·" };
 
 /** `paseo ✓ Synced·Healthy`, `paseo ◐ Synced·Progressing`, `paseo ✗ Synced·Degraded`, `paseo ?` (unreadable). */
 export function pillLabel(app: string, d: DeployStatus | null): string {

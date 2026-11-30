@@ -79,7 +79,7 @@ export function tone(ci: CiStatus | null): Tone {
   return ci.state === "none" ? null : ci.state;
 }
 
-export const GLYPH: Record<CheckState, string> = { success: "✓", failure: "✗", pending: "◐", none: "·" };
+const GLYPH: Record<CheckState, string> = { success: "✓", failure: "✗", pending: "◐", none: "·" };
 
 /** The item's short label: `#1821 ◐ 3/7`, `#1821 ✓`, `#1821 ✗ 2`. */
 export function pillLabel(ref: PrRef, ci: CiStatus | null): string {
@@ -115,7 +115,7 @@ interface GhRollupItem {
 }
 
 /** Normalises one entry of GitHub's statusCheckRollup (a CheckRun of Actions, or a commit StatusContext). */
-export function ghCheck(i: GhRollupItem): Check {
+function ghCheck(i: GhRollupItem): Check {
   const run = i.__typename === "CheckRun";
   const word = run ? (i.status === "COMPLETED" ? (i.conclusion ?? "") : (i.status ?? "")) : (i.state ?? "");
   const started = i.startedAt && !i.startedAt.startsWith("0001") ? i.startedAt : null;

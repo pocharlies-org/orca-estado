@@ -31,7 +31,7 @@ export function isAlibaba(model: string | null | undefined): model is string {
   return !!model && model.startsWith("alibaba");
 }
 
-export function fmtLeft(seconds: number): string {
+function fmtLeft(seconds: number): string {
   const h = Math.floor(seconds / 3600);
   const m = Math.round((seconds % 3600) / 60);
   return h > 0 ? `${h} h ${m} m` : `${m} m`;
@@ -52,18 +52,18 @@ function hhmmMadrid(ms: number): string {
 
 // Las dos franjas siempre juntas y cada una con su nombre (ley de pricing.py: sola, la de Singapur se lee como propia).
 // La de España se deriva de los instantes reales, así que el cambio de hora de Madrid sale solo.
-export function spainRange(v: Ventana): string {
+function spainRange(v: Ventana): string {
   const start = v.active ? v.changesAtMs - 10 * H : v.changesAtMs;
   const from = hhmmMadrid(start);
   const to = hhmmMadrid(start + 10 * H);
   return from && to ? `${from}–${to}` : "";
 }
 
-export function spainFrom(v: Ventana): string {
+function spainFrom(v: Ventana): string {
   return v.active ? "" : hhmmMadrid(v.changesAtMs);
 }
 
-export function ventanaLinea(v: Ventana): string {
+function ventanaLinea(v: Ventana): string {
   const spain = spainRange(v);
   return `España ${spain || "?"} · Singapur ${NIGHT_HOURS_UTC8}`;
 }
