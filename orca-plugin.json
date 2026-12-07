@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "estado",
+  "name": "Estado",
+  "version": "0.1.0",
+  "description": "ArgoCD de la app que despliega el agente, CI del PR en el que trabaja y descuento nocturno de Alibaba, en la status bar del workspace enfocado.",
+  "repository": "https://github.com/pocharlies-org/orca-estado",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "pluginApi": 1,
+  "main": "worker/main.ts",
+  "contributes": {
+    "statusBarItems": [
+      { "id": "argocd", "text": "argocd", "icon": "rocket", "tooltip": "ArgoCD: esperando el despliegue del workspace" },
+      { "id": "ci", "text": "CI", "icon": "activity", "tooltip": "CI: esperando el PR del workspace" },
+      { "id": "descuento", "text": "Alibaba", "icon": "zap", "tooltip": "Descuento nocturno de Alibaba" }
+    ],
+    "events": [{ "on": "workspace.changed" }],
+    "hooks": [
+      { "event": "agent.tool.before" },
+      { "event": "agent.launch.before" }
+    ]
+  },
+  "capabilities": [{ "kind": "workspace:read" }]
+}
