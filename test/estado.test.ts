@@ -1,5 +1,4 @@
-// Lo no trivial del port: las regex de captura (PR/app) y la ventana de descuento. Las mismas entradas que validan
-// los tests de paseo-ci y paseo-descuento, más la ventana sobre instantes fijos.
+// Lo no trivial: las regex de captura (PR/app) y la ventana de descuento, esta sobre instantes fijos.
 import assert from "node:assert/strict";
 import test from "node:test";
 

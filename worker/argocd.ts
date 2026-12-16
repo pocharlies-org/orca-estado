@@ -1,4 +1,4 @@
-// Portado de paseo-argocd (~/src/paseo-argocd: shared/argocd.ts y server/cluster.ts): mismas regex, mismo TTL.
+// Estado de la app de ArgoCD del workspace: regex de captura de la app (fuerte/mención) y lectura con TTL de 15 s.
 // El worker lee el clúster con su propio kubeconfig (la status bar es local); sin zod ni RPC: no hay cliente.
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";

@@ -1,7 +1,6 @@
 // El worker de la status bar: los tres items reflejan el workspace enfocado. La referencia al PR y a la app de ArgoCD
-// la captura agent.tool.before (los comandos shell del agente, como escaneaba el timeline paseo-ci/paseo-argocd) y el
-// modelo lo captura agent.launch.before (`--model …`). Los relecturas llevan el mismo TTL (15 s) y el mismo tick
-// (30 s) que las píldoras de Paseo: no hay polling nuevo.
+// la captura agent.tool.before (los comandos shell del agente) y el modelo lo captura
+// agent.launch.before (`--model …`). Las relecturas llevan un TTL de 15 s y un tick de 30 s: no hay polling nuevo.
 import { lastMention, pillLabel as argoLabel, readApp, tone as argoTone } from "./argocd.ts";
 import { lastPrRef, pillLabel as ciLabel, readCi, tone as ciTone, type PrRef } from "./ci.ts";
 import { isAlibaba, nightWindow, pildoraLabel, pildoraLineas } from "./ventana.ts";
@@ -15,7 +14,7 @@ type Orca = {
 
 type Refs = { pr?: PrRef; prStrong?: boolean; app?: string; model?: string };
 
-const TICK_MS = 30_000; // la cadencia de repinte de las píldoras de Paseo (la cuenta atrás); las lecturas, a 15 s
+const TICK_MS = 30_000; // la cadencia de repinte (la cuenta atrás); las lecturas, a 15 s
 const TONE = { pending: "warning", failure: "danger", success: "success", none: "neutral" } as const;
 
 let focusTerms: string[] = [];
