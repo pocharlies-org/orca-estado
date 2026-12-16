@@ -1,5 +1,4 @@
-// Portado de paseo-descuento (~/src/paseo-descuento/shared/ventana.ts y client/pildora.ts), igual que allí:
-// espejo de `night_window()` en dgx-infra/services/dashboard/pricing.py — ahí está la verdad única (la franja y el %
+// Ventana de descuento nocturno de Alibaba: espejo de `night_window()` en dgx-infra/services/dashboard/pricing.py — ahí está la verdad única (la franja y el %
 // por modelo). shortcut: la franja es una regla fija de la promo de Alibaba (22:00–08:00 hora de facturación de la
 // cuenta, UTC+8); si se mueve, se cambia primero pricing.py y este fichero en la misma pasada.
 const H = 3_600_000;
@@ -77,7 +76,7 @@ export function pildoraLabel(model: string, nowMs: number): string {
   return v.active ? `${dto} · quedan ${fmtLeft(v.secondsLeft)}` : from ? `${dto} · desde las ${from}` : `${dto} · 22:00 UTC+8`;
 }
 
-/** Las líneas del tooltip: la ventana y su cuenta atrás, como el popover de Paseo. */
+/** Las líneas del tooltip: la ventana y su cuenta atrás. */
 export function pildoraLineas(model: string, nowMs: number): string[] {
   const v: Ventana = nightWindow(nowMs);
   const pct = nightPct(model);

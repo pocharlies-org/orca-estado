@@ -1,7 +1,7 @@
 # orca-estado
 
-Plugin de [Orca](https://github.com/stablyai/orca) que pone en la **status bar** los tres estados que los plugins de
-Paseo daban como píldoras del composer (`paseo-argocd`, `paseo-ci`, `paseo-descuento`), para el workspace enfocado:
+Plugin de [Orca](https://github.com/stablyai/orca) que pone en la **status bar** tres estados (ArgoCD, CI del PR y
+descuento de Alibaba) para el workspace enfocado:
 
 | Item | Qué muestra | De dónde sale |
 |---|---|---|
@@ -11,9 +11,9 @@ Paseo daban como píldoras del composer (`paseo-argocd`, `paseo-ci`, `paseo-desc
 
 La status bar de Orca es global, no por agente: los items reflejan el **workspace enfocado**
 (`workspace.readContext` + evento `workspace.changed`). La referencia al PR y a la app se captura con el hook
-`agent.tool.before` sobre los comandos shell del agente — las mismas regex de captura que los plugins de Paseo
-(fuerte/mención, última ganadora) — y el modelo con `agent.launch.before`. Sin polling nuevo: relecturas con el TTL
-de 15 s de los plugins de referencia y repinte cada 30 s (la cuenta atrás).
+`agent.tool.before` sobre los comandos shell del agente — con regex de captura (fuerte/mención, última ganadora) —
+y el modelo con `agent.launch.before`. Sin polling nuevo: relecturas con un TTL de 15 s y repinte cada 30 s
+(la cuenta atrás).
 
 ## Requisitos en la máquina donde corre Orca
 

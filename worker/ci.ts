@@ -1,4 +1,4 @@
-// Portado de paseo-ci (~/src/paseo-ci: shared/ci.ts y server/forges.ts): mismas regex, mismo TTL.
+// CI del PR del workspace: regex de captura de la referencia (GitHub o Bitbucket) y lectura con TTL de 15 s.
 // El worker lee el forge con sus propias credenciales (gh login, BITBUCKET_*): sin zod ni RPC.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
